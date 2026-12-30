@@ -2,9 +2,11 @@
 
 在栖灯营地整备，穿过赤枫林地、霜蓝峡湾和烬岩裂谷，击败三名首领，点亮星炬。这是一款可离线运行的俯视角 3D 动作 RPG，附带可逐版试玩的制作记录。
 
+**[在线试玩与制作轨迹](https://19972820738.github.io/wildlight/)**　·　[直接进入游戏](https://19972820738.github.io/wildlight/Wildlight/Play.html)
+
 ![栖灯营地](Wildlight/preview/camp.jpg)
 
-## 试玩
+## 离线试玩
 
 在 GitHub 的 **Code** 菜单选择 **Download ZIP**，完整解压后用支持 WebGL 的桌面浏览器打开文件。
 

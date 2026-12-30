@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>星炬之野 · 制作记录</title>
+<title>星炬之野 · 在线试玩与制作轨迹</title>
+<meta name="description" content="免安装试玩《星炬之野》3D 动作 RPG，查看 11 个制作阶段的源码差异，并体验 8 个历史版本。">
 <style>
 :root{color-scheme:dark;--bg:#101a1c;--paper:#172528;--ink:#f5f0dc;--sub:#a8bcb7;--gold:#f3cd8a;--jade:#9adac3;--line:#32474a}
 *{box-sizing:border-box}
@@ -55,17 +56,18 @@ footer{margin:19px 0;font-size:13px;color:#9ab0a9}
 </style></head>
 <body><main>
 <section class="hero">
-<div class="eyebrow">星炬之野　/　开发档案</div>
-<h1>游戏制作记录</h1>
-<p>11 个阶段　·　44 条文件变更　·　8 个可试玩版本</p>
-<div class="actions"><a class="gold" href="Wildlight/Play.html" target="_blank" rel="noopener">启动正式版 ↗</a><button id="txt">导出明文记录</button><button id="json">原始 JSONL</button></div>
+<div class="eyebrow">3D 动作 RPG　 /　在线试玩与制作轨迹</div>
+<h1>星炬之野</h1>
+<p>11 个制作阶段　·　44 条文件变更　·　8 个历史版本</p>
+<div class="actions"><a class="gold" href="Wildlight/Play.html" target="_blank" rel="noopener">立即试玩 ↗</a><button id="txt">导出明文记录</button><button id="json">原始 JSONL</button></div>
+<p style="margin-top:13px;font-size:13px">WASD 移动　 J 攻击　 E 交互　 M 地图　 H 手册</p>
 </section>
 <details><summary>范围说明　仅含工程文件历史，未采集上游消息或模型内部思维链</summary>
 <p>根据本地补丁按顺序还原源码，逐项核对字节数、SHA-256 和 CSV。页面标出的时间是保存变更的时间。预览由阶段源码重新载入，使用统一的离线外壳。前 3 个阶段尚未形成完整页面。</p>
 <p>模型选用超出题面限定。原版交付前当前对话已有四条用户消息，按整段对话计超过三轮。工程记录不能证明有无使用跨会话记忆。浏览页、明文整理与核验脚本均为交付后追加，未写入原始记录。</p>
 </details>
 <div class="layout">
-<nav id="nav" aria-label="制作阶段"><h3>阶段索引　 /　按时间排列</h3></nav>
+<nav id="nav" aria-label="制作阶段"><h3>制作轨迹　 /　按时间排列</h3></nav>
 <article>
 <div id="stamp"></div><h2 id="title"></h2><p id="note"></p>
 <div class="between"><div class="actions"><button id="play" class="gold">试玩本阶段</button><button id="diff">导出补丁</button></div><small id="stat"></small></div>

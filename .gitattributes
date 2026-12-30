@@ -1,0 +1,4 @@
+# Preserve the exact bytes checked by verify.py, including mixed line endings.
+* -text
+*.jpg binary
+*.png binary

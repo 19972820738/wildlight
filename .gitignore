@@ -1,0 +1,12 @@
+__pycache__/
+*.py[cod]
+node_modules/
+.env
+.env.*
+*.zip
+*.zip.part
+*.log
+.DS_Store
+Thumbs.db
+/build/
+Wildlight-save*.json

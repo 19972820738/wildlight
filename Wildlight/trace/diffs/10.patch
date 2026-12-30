@@ -1,0 +1,100 @@
+--- a/src/ui.css
++++ b/src/ui.css
+@@ -109,3 +109,15 @@
+ }
+ @media(max-height:415px){#side{top:96px;gap:4px}#side button{width:2.31em;height:2.31em}#hot{font-size:10px}}
+ 
++
++.duel #place{display:none}
++.duel #major{top:4.2%;padding:.55em .85em;background:linear-gradient(90deg,transparent,#101825bf 15%,#101825bf 85%,transparent)}
++.duel #notices{left:1.8%;width:26%;top:26%;align-items:flex-start;font-size:.91em}
++.duel #notices div{background:linear-gradient(90deg,#10222deb 55%,transparent);padding:.55em 2em .55em 1em;border-left:2px solid #edb769}
++@media(max-width:810px){
++ .duel #major{top:16%;width:45%;font-size:10px}.duel #notices{top:35%;font-size:10px;width:29%}
++ .duel #notices div:not(:last-child){display:none}
++}
++@media(max-width:640px) and (orientation:portrait){
++ .duel #major{top:11%;width:55%}.duel #notices{top:26%;width:65%}
++}
+--- a/src/ui.js
++++ b/src/ui.js
+@@ -311,9 +311,10 @@
+    if(s.trial&&z>0&&z<4)title='燃炬试炼　'+s.cleared.length+' / 3';
+    label($('task'),title);label($('taskText'),msg);$('back').hidden=!z;
+    const boss=g.enemies.find(e=>e.boss&&g.active(e)&&dist(e,p)<12);
+-   $('major').hidden=!boss;
++   $('major').hidden=!boss;document.body.classList.toggle('duel',!!boss);
+    if(boss){label($('major').firstChild,bosses[z-1]+(boss.open>0?' · 破绽':dist(boss,p)>5.75?' · 远距减伤':'')+'　'+Math.ceil(boss.hp)+' / '+boss.max);width('bossHP',boss.hp/boss.max)}
+    const o=g.near();$('interact').hidden=!o;
++   if(boss&&o?.type==='seal')$('interact').hidden=true;
+    if(o&&$('interact').dataset.item!==o.label){$('interact').dataset.item=o.label;$('interact').innerHTML='<kbd>E</kbd> '+o.label}
+    hot.forEach((b,i)=>{
+      b.classList.toggle('selected',i===g.slot);if(i===4)label(b.querySelector('b'),s.potion);
+--- a/src/view.js
++++ b/src/view.js
+@@ -73,7 +73,7 @@
+  const flakes=Array.from({length:135},()=>{
+    const m=new T.Mesh(spark,Art.unlit(0xffbc37));scene.add(m);return m;
+  });
+- let shake=0;
++ let shake=0,leadX=0,leadZ=0;
+  function addObj(o){
+    if(o.gone)return;
+    const node=group(level,o.x,0,o.z);
+@@ -219,7 +219,11 @@
+    light.position.set(p.x,2.5,p.z+.57);
+    light.intensity=cave?14:2.43+night*4;
+    shake=Math.max(0,shake-dt);
+-   const fx=p.x+shake*sin(time*89)*.55,fz=p.z+shake*sin(time*76)*.54;
++   const boss=g.enemies.find(e=>e.boss&&g.active(e)&&Wild.dist(p,e)<12.5);
++   const weight=1-Math.exp(-6*dt);
++   leadX+=((boss?Wild.clamp((boss.x-p.x)*.35,-fw*.12,fw*.12):0)-leadX)*weight;
++   leadZ+=((boss?Wild.clamp((boss.z-p.z)*.39,-fh*.157,fh*.105):0)-leadZ)*weight;
++   const fx=p.x+leadX+shake*sin(time*89)*.55,fz=p.z+leadZ+shake*sin(time*76)*.54;
+    key.position.set(fx-15,22,fz+10);key.target.position.set(fx,0,fz);
+    cam.position.set(fx,31*ratio,fz-.97+31*cos(tilt));cam.rotation.x=-tilt;cam.updateMatrixWorld();
+    playerShadow.position.set(p.x,.063,p.z);aim.position.set(p.x,.095,p.z);
+@@ -287,7 +291,7 @@
+  function project(x,y,z){
+    tmp.set(x,y,z).project(cam);return [(1+tmp.x)/2*innerWidth,(1-tmp.y)/2*innerHeight];
+  }
+- function aimAt(x,y){return {x:g.p.x+(x/innerWidth-.5)*fw,z:g.p.z-.97+(y/innerHeight-.5)*fh/ratio}}
++ function aimAt(x,y){return {x:g.p.x+leadX+(x/innerWidth-.5)*fw,z:g.p.z+leadZ-.97+(y/innerHeight-.5)*fh/ratio}}
+  flakes.forEach(m=>m.visible=false);build();
+  return {draw,effect,project,aimAt,zoom:v=>{zoom=Wild.clamp(zoom+v,.74,1.44);resize()}};
+ }
+--- a/tests/browser.cjs
++++ b/tests/browser.cjs
+@@ -14,7 +14,7 @@
+     const raf=window.requestAnimationFrame.bind(window);let t=performance.now();
+     window.requestAnimationFrame=fn=>raf(now=>{
+       const g=window.observed;
+-      if(g&&!g.menu&&g.s.zone===window.captureZone&&g.enemies.some(e=>e.boss&&e.wind>0)){
++      if(g&&!g.menu&&g.s.zone===window.captureZone&&g.enemies.some(e=>e.boss&&e.wind>0&&e.wind<.55)){
+         window.captureZone=0;window.freeze=true;
+       }
+       // Hold a real windup frame for inspection without modifying combat state.
+@@ -87,7 +87,8 @@
+             if(Math.abs(Math.cos(f))>.39)next.add(e.z>g.p.z?'KeyS':'KeyW');
+           }
+           next.add('KeyJ');
+-          if(g.p.hp<g.stats.hp*.55&&g.s.potion)tap('KeyR');
++          if(g.p.hp<g.stats.hp*.67&&g.s.potion)tap('KeyR');
++          if(g.t-last>1.4){last=g.t;tap('KeyJ');old.delete('KeyJ')}
+           if(e.boss&&e.wind>0&&e.wind<.25&&!g.dashCD)tap('Space');
+           if(d<10&&g.skillCD<=0)tap('KeyQ');
+         }
+@@ -98,6 +99,13 @@
+     },32);
+   });
+   for(const zone of [1,2,3]){
++    if(zone>1){
++      await press('v');await cmd('page','rest');await cmd('rest');
++      await wait(()=>!observed.s.raid&&!observed.menu);
++      await press('v');await cmd('page','shop');
++      for(let j=0;j<4;j++)await cmd('buy','herb');
++      await press('Escape');await press('b');await cmd('potion');await cmd('potion');await press('Escape');
++    }
+     await page.evaluate(i=>window.captureZone=i,zone);
+     await press('m');await cmd('travel',zone);
+     await wait(()=>observed.s.zone>0&&observed.t>0);

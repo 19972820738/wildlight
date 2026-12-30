@@ -1,0 +1,40 @@
+--- a/src/journey.js
++++ b/src/journey.js
+@@ -174,7 +174,7 @@
+       const k=o.reward==='stone'?'ore':o.reward;
+       this.add(k,o.block?(o.reward==='stone'?1:3):k==='herb'?2:3);
+       if(o.block&&o.reward==='stone'&&Math.random()<.18)this.add('gem',1);
+-      this.xp(o.block?4:6);return true;
++      this.xp(o.block?8:6);return true;
+     }
+     interact(){
+       const o=this.near(),s=this.s;
+--- a/tests/browser.cjs
++++ b/tests/browser.cjs
+@@ -25,11 +25,11 @@
+   await press('Escape');await cmd('page','trace');await page.locator('summary').last().click();
+   const file=page.waitForEvent('download');await cmd('json');
+   const fs=require('node:fs');
+-  assert.deepEqual(fs.readFileSync(await (await file).path()),fs.readFileSync(path.resolve(__dirname,'../trace/events.jsonl')));
++  assert.ok(fs.readFileSync(await (await file).path()).equals(fs.readFileSync(path.resolve(__dirname,'../trace/events.jsonl'))),'Exported file differs from events.jsonl');
+   await press('Escape');
+   await press('m');await cmd('travel',4);await wait(()=>document.querySelector('#placeName').textContent.includes('矿坑'));
+   await press('4');await page.keyboard.down('w');await page.keyboard.down('j');
+-  await page.waitForTimeout(1400);await page.keyboard.up('w');await page.keyboard.up('j');
++  await wait(()=>Number(document.querySelector('#lvl').textContent)>=2);await page.keyboard.up('w');await page.keyboard.up('j');
+   await shot('tunnel');await press('f');
+   await page.reload();
+   await page.waitForTimeout(500);
+--- a/tools/pack.py
++++ b/tools/pack.py
+@@ -8,8 +8,8 @@
+     content=(ROOT/m[1]).read_text('utf-8')
+     return '<script>'+re.sub('</script',r'<\\/script',content,flags=re.I)+'</script>'
+ html=re.sub(r'<script src="([^"]+)"></script>',inline,html)
+-html=html.replace('<link rel="stylesheet" href="src/ui.css">','<style>'+(ROOT/'src/ui.css').read_text('utf-8')+'</style>')
+-html=html.replace('</head>','<!--\n'+(ROOT/'vendor/THREE-LICENSE.txt').read_text('utf-8')+'\n-->\n</head>')
++html=html.replace('<link rel="stylesheet" href="src/ui.css">','<style>'+(ROOT/'src/ui.css').read_text('utf-8')+'</style>',1)
++html=html.replace('</head>','<!--\n'+(ROOT/'vendor/THREE-LICENSE.txt').read_text('utf-8')+'\n-->\n</head>',1)
+ path=ROOT/'Play.html'
+ path.write_bytes(html.encode())
+ print(path.name,path.stat().st_size)

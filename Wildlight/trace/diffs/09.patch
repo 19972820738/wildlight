@@ -1,0 +1,273 @@
+--- a/src/journey.js
++++ b/src/journey.js
+@@ -29,7 +29,7 @@
+   function random(seed){return ()=>((seed=(Math.imul(1664525,seed)+1013904223)>>>0)/4294967296)}
+   function fresh(){
+     return {version:1,seed:Math.floor(Math.random()*1e7),zone:0,level:1,xp:0,job:0,
+-      day:1,clock:20,cycle:1,wood:2,ore:1,gem:0,herb:2,gold:25,potion:4,
++      day:1,clock:20,cycle:1,trial:false,wood:2,ore:1,gem:0,herb:2,gold:25,potion:4,
+       built:[],cleared:[],unlocked:[0],garden:0,loot:[],equipped:[0,0,0],serial:1,
+       harvest:{},opened:[],wave:0,raid:false,kills:0,done:[],nextEvent:1,
+       p:{x:.58,z:1.25,hp:120,st:100,face:0},enhance:0};
+@@ -140,7 +140,7 @@
+     enter(z,keep=false){
+       const s=this.s,p=this.p;
+       s.zone=z;this.world=makeWorld(s);this.enemies=[];this.bolts=[];this.zones=[];this.target=null;
+-      this.dashTime=0;this.hurtCD=.85;this.swing=0;
++      this.dashTime=0;this.hurtCD=.85;this.swing=0;this.echoCD=2.3;
+       if(z===0&&!keep&&s.pending){s.pending=false;s.raid=true}
+       if(!keep){p.x=0;p.z=z===0?1.25:z===4?13:15;p.face=z?Math.PI:0}
+       for(const a of this.world.actors)if(!s.done.includes(a.id))this.spawn(a.type,a.x,a.z,a.id);
+@@ -185,7 +185,7 @@
+         o.opened=true;s.opened.push(o.id);this.add('gold',30);s.potion+=2;
+         this.drop(Math.min(3,s.zone),s.zone===4?3:1);this.emit('harvest',{o});
+       }else if(type==='return'){this.enter(0)}
+-      else if(type==='mine'){this.enter(4)}
++      else if(type==='mine'){if(s.raid)this.say('先击退营地的入侵者');else this.enter(4)}
+       else if(type==='sign'){this.say('向南走，在矿坑入口按 E 下矿')}
+       else if(type==='seal'){this.say(s.cleared.includes(s.zone)?'此处的星炬已经点亮':'先击败本区的四名守卫')}
+       else if(type==='fire'||type==='house'){this.menu='rest'}
+@@ -276,7 +276,7 @@
+       for(let i=0;i<5;i++)this.spawn(i%2?'brute':'slime',-3+i*1.5,-9-i%2*2,'r'+i);
+     }
+     spawn(type,x,z,id){
+-      const s=this.s,b=type==='boss',power=1+.52*(s.cycle-1);
++      const s=this.s,b=type==='boss',power=(1+.52*(s.cycle-1))*(s.trial&&s.zone?(b?1.72:1.27):1);
+       const hp=Math.round((b?[0,545,1220,1760][s.zone]:type==='brute'?94:type==='slime'?55:67)*power*(b?1:1+.78*Math.max(0,s.zone-1)));
+       const e={type,x,z,homeX:x,homeZ:z,id,face:0,hp,max:hp,boss:b,r:b?1.45:.62,
+         cd:.46+Math.random(),wind:0,flash:0,stun:0,index:0,seq:0};
+@@ -300,7 +300,10 @@
+       this.xp(e.boss?98:21);
+       if(e.id.startsWith(s.zone+'e'))s.done.push(e.id);
+       if(e.boss){
+-        s.cleared.push(s.zone);s.gem+=4;if(s.cleared.length===1)s.pending=true;
++        s.cleared.push(s.zone);s.gem+=4;
++        if(s.trial){s.gem+=4;s.gold+=75}
++        this.zones.forEach(a=>a.wind=0);this.zones=[];this.bolts.forEach(b=>b.life=0);
++        if(s.cleared.length===1)s.pending=true;
+         this.drop(s.zone,3,2);this.drop(s.zone,2,0);this.drop(s.zone,2,1);
+         this.menu='victory';this.emit('save');
+       }else if(!s.zone&&!this.enemies.some(o=>o.hp>0)){
+@@ -310,9 +313,15 @@
+       if(this.stats.relic===1)this.p.hp=Math.min(this.stats.hp,this.p.hp+8);
+     }
+     hurt(n){
+-      if(this.hurtCD>0||this.dead)return;
++      if(this.dead||this.menu==='victory')return;
++      if(this.dashTime>0&&!this.counter){
++        this.counter=true;this.p.st=Math.min(100,this.p.st+22);this.skillCD=0;
++        this.emit('shock',{x:this.p.x,z:this.p.z,r:3.45,c:0x69fff7});
++        this.say('完美闪避 · 返还气力，技能就绪');
++      }
++      if(this.hurtCD>0)return;
+       const s=this.s,p=this.p;
+-      n=Math.ceil(n*(1+(s.cycle-1)*.29)*(this.stats.relic===2?.8:1));
++      n=Math.ceil(n*(s.trial&&s.zone?1.55:1)*(1+(s.cycle-1)*.29)*(this.stats.relic===2?.8:1));
+       if(this.shield>0){const v=Math.min(n,this.shield);n-=v;this.shield-=v}
+       this.hurtCD=.54;p.hp=clamp(p.hp-n,0,this.stats.hp);
+       this.emit('hurt');this.emit('number',{x:p.x,z:p.z,text:'−'+n,color:'#ff806b'});
+@@ -358,7 +367,7 @@
+     }
+     dash(dx,dz){
+       const p=this.p;if(this.dashCD>0||p.st<22||this.dead)return;
+-      this.dashCD=.67;this.hurtCD=.37;this.dashTime=.19;p.st-=22;
++      this.dashCD=.67;this.counter=false;this.hurtCD=.37;this.dashTime=.19;p.st-=22;
+       if(dx||dz)p.face=Math.atan2(dx,dz);
+       this.emit('burst',{x:p.x,z:p.z,color:0x85f8ff});
+     }
+@@ -467,6 +476,20 @@
+         e.index+=dt*11;
+       }
+     }
++    // In the trial a delayed blast targets the hero's old position, even during a boss opening.
++    trial(dt){
++      const boss=this.enemies.find(e=>e.boss&&e.alert&&this.active(e));
++      if(boss&&(this.echoCD-=dt)<=0){
++        this.echoCD=boss.enraged?2.15:3.2;
++        const e={pattern:'fall',mark:{x:this.p.x,z:this.p.z},range:2.3,wind:1.04,wait:1.04,hp:1};
++        this.zones.push(e);this.emit('warn',{e});
++      }
++      this.zones=this.zones.filter(e=>{
++        e.wind-=dt;if(e.wind>0)return true;
++        this.resolve(e,19+this.s.zone*4);
++        this.emit('shock',{...e.mark,r:e.range,c:0xff6c26});return false;
++      });
++    }
+     update(dt,input={}){
+       if(this.dead||this.menu)return;
+       const s=this.s,p=this.p;this.t+=dt;s.clock+=dt;
+@@ -481,7 +504,15 @@
+         this.move(p,x*speed,z*speed);this.walk+=dt*13;
+       }
+       if(input.attack)this.attack(input.aim);
+-      for(const e of [...this.enemies])this.think(e,dt);
++      if(s.trial&&s.zone)this.trial(dt);
++      for(const e of [...this.enemies]){
++        this.think(e,dt);
++        // Avoid standing inside a large model after a lunge or dodge.
++        if(e.boss&&this.active(e)&&!this.dashTime&&!(e.charge>0)){
++          const overlap=1.96-dist(e,p),a=heading(e,p);
++          if(overlap>0){const gap=Math.min(dt*9,overlap);this.move(p,gap*Math.sin(a),gap*Math.cos(a))}
++        }
++      }
+       if(s.raid&&!s.zone&&s.built.includes(2)){
+         this.towerCD=(this.towerCD||0)-dt;
+         if(this.towerCD<0){
+@@ -489,6 +520,7 @@
+         }
+       }
+       for(const b of this.bolts){
++        if(b.life<=0)continue;
+         if(b.homing?.hp>0)b.angle=heading(b,b.homing);
+         b.x+=Math.sin(b.angle)*b.speed*dt;b.z+=Math.cos(b.angle)*b.speed*dt;b.life-=dt;
+         if(b.friendly){
+--- a/src/ui.js
++++ b/src/ui.js
+@@ -103,6 +103,7 @@
+       content+='<div class="flux">'+btn('出售装备','page','bag')+btn('营地建设','page','build')+'</div>';break;
+     case 'map':
+       title='远征地图';content='<canvas id="atlas" width="520" height="300"></canvas><p>金色菱形代表目标，红点代表敌人，蓝点是矿石，绿色是树木，浅紫色是月草。营地可直接选择目的地。</p>';
++      content+=row('燃炬试炼 · '+(s.trial?'已开启':'未开启'),'野外敌人更强，首领战中脚下会落下火雨。首领奖励的金币与星砂翻倍。',btn(s.zone?'回营调整':s.trial?'关闭试炼':'开启试炼','trial','',!!s.zone||!!s.raid,s.trial));
+       for(const [i,n] of zones.entries()){
+         const cleared=s.cleared.includes(i);
+         const txt=i===0?'休整 · 建造 · 交易':i===4?'逐格开凿，寻找星砂与深处宝箱':(cleared?'星炬已点亮':'守卫 '+Math.min(4,s.done.filter(id=>id.startsWith(i+'e')).length)+'/4')+'　'+bosses[i-1]+'　掉落 '+relics[i-1];
+@@ -118,13 +119,14 @@
+       title='营火旁';content='<p>休息到第二天，恢复生命、气力并重置技能。树木与采集点每两天恢复，矿坑岩层每三天再生。第三天起，营地可能遭到袭击。</p><div class="flux">'+btn('休息到明日','rest','',s.raid,true)+btn('制作药剂','page','craft')+btn('营地建设','page','build')+'</div>';break;
+     case 'victory':
+       title=s.cleared.length===3?'三炬重燃':'星炬已点亮';
+-      content='<p>击败了 '+bosses[s.zone-1]+'！获得专属遗物「'+relics[s.zone-1]+'」、'+sets[s.zone]+'套装、4 星砂和 75 金币。</p><p>'+(s.cleared.length===3?'你照亮了三片荒野。在地图中可以开启更难的下一周目。':s.pending?'营地遭到袭击，回去守住营火！':'下一片荒野已经开放，回营整备后再出发。')+'</p><div class="flux">'+btn('查看战利品','page','bag')+btn('回营','travel',0,false,true)+btn('继续探索','close')+'</div>';break;
++      content='<p>击败了 '+bosses[s.zone-1]+'！获得专属遗物「'+relics[s.zone-1]+'」、'+sets[s.zone]+'套装、'+(s.trial?'8 星砂和 150 金币（试炼双倍）':'4 星砂和 75 金币')+'。</p><p>'+(s.cleared.length===3?'你照亮了三片荒野。在地图中可以开启更难的下一周目。':s.pending?'营地遭到袭击，回去守住营火！':'下一片荒野已经开放，回营整备后再出发。')+'</p><div class="flux">'+btn('查看战利品','page','bag')+btn('回营','travel',0,false,true)+btn('继续探索','close')+'</div>';break;
+     case 'dead':
+       title='炬光未熄';content='<p>回到营地，损失 10% 金币。装备、材料和已击败的守卫都会保留。</p>'+btn('在营火重生','revive','',false,true);break;
+     case 'guide':
+       title='星炬之野 · 行者手册';content=`
+        <p><b>先去营火右侧开宝箱。</b> 靠近后按 E。按 M 选择赤枫林地，击败四名守卫，再去北方挑战首领。首领在远处减伤，重招结束后会出现短暂破绽。三座星炬全部点亮后可进入下一周目。</p>
+        <p><b>移动与战斗</b>　WASD 或方向键移动，按住 J 自动朝最近敌人攻击，也可以按住鼠标左键向指针方向出手。空格闪避，Q 用技能，R 用药。滚轮调整视距。</p>
++       <p><b>完美闪避</b>　出手瞬间按空格，在冲刺中避开一次伤害，就能返还气力并立即重置职业技能。想挑战更强的敌人，可在营地按 M 开启燃炬试炼。首领战会有额外的火雨落点，红圈锁定后要继续走位。</p>
+        <p><b>快捷栏</b>　1 剑 · 2 弓 · 3 斧 · 4 镐。E 会直接采集附近树木、铁矿和月草。去南边矿坑凿岩找星砂，靠近标记按 E 操作。触屏用左摇杆，点选快捷武器并按住攻击。</p>
+        <p><b>成长</b>　I 背包装备，C 转职，B 制作，V 营地建造。相同系列的武器和护甲能激活套装。首领遗物需在背包查看和切换。</p>
+        <p><b>返程</b>　F 随时回营。第一名首领被击败后会有一次营地防守，之后每天可能发生不同事件。Esc 暂停并管理存档。</p>
+@@ -177,6 +179,7 @@
+    if(cmd==='page')return open(k);
+    if(cmd==='close')return close();
+    if(cmd==='travel')return travel(n);
++   if(cmd==='trial'&&!g.s.zone&&!g.s.raid){g.s.trial=!g.s.trial;save();return open('map')}
+    if(cmd==='reset')return replace(W.fresh());
+    if(cmd==='revive'){g.revive();close();return}
+    if(cmd==='cycle'){g.nextCycle();close();return}
+@@ -296,7 +299,7 @@
+    const s=g.s,p=s.p,st=g.stats,z=s.zone,seal=g.seals();
+    label($('job'),jobs[s.job][0]);label($('lvl'),s.level);label($('coins'),s.gold);
+    label($('life'),Math.ceil(p.hp)+' / '+st.hp);width('hp',p.hp/st.hp);width('st',p.st/100);width('xp',s.xp/g.need());
+-   label($('placeName'),zones[z]);label($('day'),'第 '+s.day+' 日　·　'+(s.clock<10?'黎明':s.clock<76?'白昼':s.clock<100?'黄昏':'夜晚')+'　·　'+s.cycle+' 周目');
++   label($('placeName'),zones[z]+(s.trial&&z>0&&z<4?' · 试炼':''));label($('day'),'第 '+s.day+' 日　·　'+(s.clock<10?'黎明':s.clock<76?'白昼':s.clock<100?'黄昏':'夜晚')+'　·　'+s.cycle+' 周目');
+    const chest=g.world.objects.find(o=>o.type==='chest'&&!o.opened);
+    let title='点亮星炬　'+s.cleared.length+' / 3',msg='向北前往远征门，按 E 出发';
+    if(!z&&chest){title='启程的馈赠';msg='靠近右侧宝箱，按 E 开启'}
+@@ -305,6 +308,7 @@
+    else if(z&&s.cleared.includes(z))msg='本区已点亮　按 F 回营';
+    else if(z)msg=seal<4?'击败守卫　'+seal+' / 4　解开封印':'向北挑战'+bosses[z-1];
+    else if(s.cleared.length===3)msg='三炬重燃　按 M 进入下一周目';
++   if(s.trial&&z>0&&z<4)title='燃炬试炼　'+s.cleared.length+' / 3';
+    label($('task'),title);label($('taskText'),msg);$('back').hidden=!z;
+    const boss=g.enemies.find(e=>e.boss&&g.active(e)&&dist(e,p)<12);
+    $('major').hidden=!boss;
+--- a/tests/browser.cjs
++++ b/tests/browser.cjs
+@@ -12,7 +12,15 @@
+     Math.random=()=>((seed=(Math.imul(1664525,seed)+1013904223)>>>0)/4294967296);
+     // Advance frame timestamps while keeping the game's normal capped substeps.
+     const raf=window.requestAnimationFrame.bind(window);let t=performance.now();
+-    window.requestAnimationFrame=fn=>raf(now=>{t=Math.max(t+68,now);fn(t)});
++    window.requestAnimationFrame=fn=>raf(now=>{
++      const g=window.observed;
++      if(g&&!g.menu&&g.s.zone===window.captureZone&&g.enemies.some(e=>e.boss&&e.wind>0)){
++        window.captureZone=0;window.freeze=true;
++      }
++      // Hold a real windup frame for inspection without modifying combat state.
++      if(!window.freeze)t=Math.max(t+68,now);
++      fn(t);
++    });
+   });
+   await page.goto(pathToFileURL(path.resolve(__dirname,'../Play.html')).href);
+   const press=k=>page.keyboard.press(k);
+@@ -43,11 +51,26 @@
+   const info=await page.evaluate(()=>({zone:observed.s.zone,opened:observed.s.opened.length,dug:Object.keys(observed.s.harvest).length}));
+   console.log('Saved game',info);assert.ok(!info.zone&&info.opened&&info.dug);
+   await press('c');await cmd('job',2);await press('Escape');
++  await press('v');await cmd('page','shop');
++  for(let i=0;i<3;i++)await cmd('buy','wood');
++  await cmd('page','build');await cmd('build',0);await press('Escape');
++  await wait(()=>observed.s.built.includes(0));
++  await press('b');await cmd('upgrade');await press('Escape');
++  await wait(()=>observed.s.enhance===1);
++  await press('Escape');
++  const backup=page.waitForEvent('download');await cmd('export');
++  const savePath=await(await backup).path();
++  await cmd('page','reset');await cmd('reset');await wait(()=>!observed.s.built.length);
++  await press('Escape');page.once('dialog',d=>d.accept());
++  await page.locator('#load').setInputFiles({name:'travel.json',mimeType:'application/json',buffer:fs.readFileSync(savePath)});
++  await wait(()=>observed.s.built.includes(0)&&observed.s.enhance===1&&observed.s.job===2&&!observed.menu);
++  await press('m');await cmd('trial');await wait(()=>observed.s.trial);await cmd('trial');await press('Escape');
+   await page.evaluate(()=>{
+     let old=new Set(),last=0;
+     function input(code,down){window.dispatchEvent(new KeyboardEvent(down?'keydown':'keyup',{code,bubbles:true}))}
+     function tap(code){input(code,true);input(code,false)}
+     window.pilot=setInterval(()=>{
++      if(window.freeze)return;
+       const g=window.observed;
+       const next=new Set();
+       if(!g.menu&&!g.dead){
+@@ -75,11 +98,13 @@
+     },32);
+   });
+   for(const zone of [1,2,3]){
++    await page.evaluate(i=>window.captureZone=i,zone);
+     await press('m');await cmd('travel',zone);
+     await wait(()=>observed.s.zone>0&&observed.t>0);
+     await shot('wild'+zone);
+-    await wait(()=>observed.dead||observed.menu==='victory'||observed.enemies.some(e=>e.boss&&e.alert));
++    await wait(()=>observed.dead||observed.menu==='victory'||window.freeze);
+     await shot('boss'+zone);
++    await page.evaluate(()=>{window.freeze=false;window.captureZone=0});
+     await wait(()=>observed.menu==='victory'||observed.dead);
+     console.log(await page.evaluate(()=>[observed.s.zone,observed.menu,observed.s.level,observed.p.hp]));
+     assert.equal(await page.evaluate(()=>observed.menu),'victory');
+@@ -94,7 +119,7 @@
+   await page.evaluate(()=>clearInterval(window.pilot));
+   await press('m');await cmd('page','cycle');await cmd('cycle');
+   await wait(()=>observed.s.cycle===2);
+-  assert.deepEqual(errors,[]);console.log('PASS: offline single HTML, trace, inventory, mine, reload, six-zone transitions, all bosses and second cycle');
++  assert.deepEqual(errors,[]);console.log('PASS: offline single HTML, trace, inventory, mine, reload, build, save import, trial toggle, all bosses and second cycle');
+ }
+ module.exports=test;
+ if(require.main===module)(async()=>{
+--- a/tests/run.cjs
++++ b/tests/run.cjs
+@@ -1,6 +1,7 @@
+ 'use strict';
+ const assert=require('node:assert/strict');
+ const W=require('../src/journey.js');
++Math.random=W.random(352061);
+ const {Journey,fresh,dist,heading}=W;
+ function game(seed=947){
+   const s=fresh();s.seed=seed;return new Journey(s);
+@@ -90,7 +91,17 @@
+   assert.equal(s.cycle,2);assert.equal(s.loot.length,n);assert.equal(s.level,lv);
+   assert.equal(s.cleared.length,0);assert.equal(s.done.length,0);
+ }
+-worldTests();rules();
++function trialTest(){
++  const g=game(),s=g.s;s.trial=true;g.enter(1);
++  const boss=g.enemies.find(e=>e.boss);assert.ok(boss.max>900);
++  boss.alert=true;s.done.push('1e1','1e2','1e3','1e4');
++  g.hurtCD=0;g.echoCD=.03;g.trial(.04);assert.equal(g.zones.length,1);
++  const hp=g.p.hp;g.trial(1.04);assert.ok(g.p.hp<hp);assert.equal(g.zones.length,0);
++  g.skillCD=4;g.dash(1,0);g.hurt(10);assert.equal(g.p.st,100);assert.equal(g.skillCD,0);
++  const gold=s.gold;g.hit(boss,100000);assert.equal(s.gold,gold+150);assert.equal(s.gem,8);
++  assert.equal(g.menu,'victory');
++}
++worldTests();rules();trialTest();
+ for(const seed of [43,252,601])campaign(seed);
+ campaign(50,true);
+ console.log('PASS: harvesting, load, excavation, classes, gear, bosses, raids and new cycle');

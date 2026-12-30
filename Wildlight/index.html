@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>星炬之野 · WILDLIGHT</title>
+<link rel="stylesheet" href="src/ui.css">
+</head>
+<body>
+<svg class="defs" xmlns="http://www.w3.org/2000/svg">
+ <symbol id="portrait" viewBox="0 0 100 100">
+  <path fill="#0b4051" d="M-2 104 23 77 79 77 102 104Z"/>
+  <path fill="#ff9f31" d="M14 82 50 72 89 82 64 106 38 100Z"/>
+  <path fill="#d54a1a" d="M16 80 50 94 86 80 68 98 32 93Z"/>
+  <path fill="#042635" d="M8 70 9 6 39 20 59 20 91 6 92 70 71 89 29 89Z"/>
+  <path fill="#26b7bb" d="M14 38 12 10 38 23 50 17 63 23 87 11 86 38 94 58 81 74 19 74 7 58Z"/>
+  <path fill="#076777" d="M9 57 50 18 32 55 17 79ZM91 57 50 18 68 55 83 79Z"/>
+  <path fill="#073b49" d="M16 15 35 27 21 36ZM84 15 65 27 79 36Z"/>
+  <path fill="#122332" d="M15 62 32 46 50 43 68 46 85 62 76 79 60 85 40 85 24 79Z"/>
+  <path fill="#ffe295" d="M50 25 59 37 50 48 41 37Z"/>
+  <path fill="#4afff0" d="M50 30 55 37 50 43 45 37Z"/>
+  <g fill="#ffeb9e"><ellipse cx="35" cy="64" rx="4" ry="9"/><ellipse cx="65" cy="64" rx="4" ry="9"/></g>
+ </symbol>
+ <symbol id="sword" viewBox="0 0 48 48"><path fill="#eaffff" d="m13 27 23-23 9-1-1 10-23 22z"/><path fill="#78b8c9" d="M18 32 44 4l-1 9-22 22Z"/><path d="m5 43 12-13" stroke="#d18a49" stroke-width="5"/><path fill="#ffce70" d="m7 22 4-1 16 16-1 5-9-7Z"/><circle fill="#47eaff" cx="17" cy="31" r="3"/></symbol>
+ <symbol id="bow" viewBox="0 0 48 48"><path d="M5 5 43 43" stroke="#f8d99a" stroke-width="1.6"/><path d="M5 5Q8 19 24 25L43 43Q35 37 35 20Q28 11 16 12Z" fill="#864323"/><path d="M5 5Q12 12 23 12Q35 14 36 26L43 43" stroke="#f1ae57" stroke-width="4" fill="none"/><path d="M8 41 40 9" stroke="#ffdeaf" stroke-width="2.6"/><path fill="#cdecee" d="m44 5-4 12-8-8z"/></symbol>
+ <symbol id="axe" viewBox="0 0 48 48"><path d="M7 42 36 7" stroke="#d18047" stroke-width="6"/><path fill="#7f9bb1" d="m16 6 9-2 13 12 8 2-2 14-9 4-4-12Z"/><path fill="#d9ffff" d="m44 18 2 8-3 9-9 3-1-6q10-2 11-14Z"/><path d="m23 18 7 6" stroke="#ffc453" stroke-width="4"/></symbol>
+ <symbol id="pick" viewBox="0 0 48 48"><path d="M6 42 37 6" stroke="#b56533" stroke-width="6"/><path fill="#bce4ef" d="M7 4Q41 3 44 42L29 19Z"/><path d="M23 13 31 21" stroke="#ffc968" stroke-width="6"/></symbol>
+ <symbol id="flask" viewBox="0 0 48 48"><path fill="#ffd79f" d="M17 4h14v11H17z"/><path fill="#b8e3e5" d="M16 10h16l-1 8c16 10 12 27-7 27S1 28 17 18Z"/><path fill="#e53343" d="M12 25q6-4 12 0t12 0Q43 42 24 42T12 25"/><path stroke="#fff1cc" stroke-width="3" d="M14 32q1-5 4-5M16 13h16"/></symbol>
+ <symbol id="star" viewBox="0 0 48 48"><path fill="#70f4fc" d="m24 1 6 15 14-3-9 12 11 8-16-2-6 16-6-16-16 2 11-8-9-12 14 3Z"/><path fill="#e0ffff" d="m24 9 4 14-4 15-4-15Z"/></symbol>
+ <symbol id="jump" viewBox="0 0 48 48"><path fill="#ffda89" d="M1 8h14l15 16-15 16H1l14-16zm19 0h11l15 16-15 16H20l14-16Z"/></symbol>
+ <symbol id="pack" viewBox="0 0 24 24"><path d="M8 6V3h8v3M6 6h12l3 5v9H3v-9zm2 14v-7h8v7M4 10h16"/></symbol>
+ <symbol id="helm" viewBox="0 0 24 24"><path d="M12 2C2 6 3 10 3 16l6 5v-8l-4-2 7-3 7 3-4 2v8l6-5C21 8 20 5 12 2ZM12 3v5"/></symbol>
+ <symbol id="hammer" viewBox="0 0 24 24"><path d="m3 19 10-10 3 3L6 22ZM8 6l4-4 10 10-4 4ZM7 8 4 5l3-3 3 3"/></symbol>
+ <symbol id="home" viewBox="0 0 24 24"><path d="m2 11 10-9 10 9M5 9v12h14V9M9 21v-7h6v7"/></symbol>
+ <symbol id="map" viewBox="0 0 24 24"><path d="M3 5l6-2 6 3 6-2v15l-6 2-6-3-6 2zm6-2v15m6 3V6"/></symbol>
+ <symbol id="gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.5"/><path d="M10 2h4l1 3 3-1 3 3-1 3 2 1v3l-3 1 1 3-3 3-3-1-1 2h-3l-1-3-3 1-3-3 1-3-2-1v-3l3-1-1-3 3-3 2 1Z"/></symbol>
+</svg>
+<canvas id="scene" aria-label="星炬之野的冒险地图"></canvas>
+<div id="tint"></div><div id="labels"></div>
+<div id="hud">
+ <button id="player" data-page="jobs">
+   <div class="portrait"><svg><use href="#portrait"/></svg><span id="lvl"></span></div>
+   <div class="bars"><div class="nameline"><strong id="job"></strong><span id="coins"></span></div><div class="meter"><i id="hp"></i><b id="life"></b></div><div class="meter stamina"><i id="st"></i></div><div class="meter xp"><i id="xp"></i></div></div>
+ </button>
+ <button id="place" data-page="map"><b id="placeName"></b><small id="day"></small></button>
+ <button id="radar" data-page="map" title="地图 M"><canvas width="260" height="260" id="mapCanvas"></canvas><b>北</b></button>
+ <nav id="side"></nav>
+ <button id="quest" data-page="guide"><strong id="task"></strong><span id="taskText"></span></button>
+ <div id="major" hidden><b></b><div class="meter"><i id="bossHP"></i></div></div>
+ <button id="interact" hidden></button>
+ <div id="hot"></div>
+ <div id="stick"><i></i></div>
+ <div id="instructions">WASD 移动　 J 攻击　 E 交互　 M 地图</div>
+ <button id="back" hidden>回营　F</button>
+</div>
+<div id="notices"></div>
+<dialog id="dialog"><div id="content"></div><button id="close" aria-label="关闭">×</button></dialog>
+<div id="fail" hidden>请完整解压后用支持 WebGL 的浏览器打开游戏。</div>
+<script src="vendor/three.min.js"></script>
+<script src="trace/data.js"></script>
+<script src="src/journey.js"></script>
+<script src="src/art.js"></script>
+<script src="src/actors.js"></script>
+<script src="src/terrain.js"></script>
+<script src="src/view.js"></script>
+<script src="src/ui.js"></script>
+</body></html>

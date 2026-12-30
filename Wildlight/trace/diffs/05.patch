@@ -1,0 +1,468 @@
+--- a/src/journey.js
++++ b/src/journey.js
+@@ -32,7 +32,7 @@
+       day:1,clock:20,cycle:1,wood:2,ore:1,gem:0,herb:2,gold:25,potion:4,
+       built:[],cleared:[],unlocked:[0],garden:0,loot:[],equipped:[0,0,0],serial:1,
+       harvest:{},opened:[],wave:0,raid:false,kills:0,done:[],nextEvent:1,
+-      p:{x:0,z:1.25,hp:120,st:100,face:0},enhance:0};
++      p:{x:.58,z:1.25,hp:120,st:100,face:0},enhance:0};
+   }
+   function itemName(item){
+     if(item.slot===2)return relics[item.set-1];
+@@ -77,7 +77,7 @@
+         add(built?['forge','garden','tower','altar'][i]:'plot',x,z,built?1.35:0,built?name:'建造 · '+name,{build:i});
+         if(built)add('resident',x+1.85,z+1.4,.34,['铁匠 · 岚朔','药师 · 芸禾','弓手 · 洛奇','星官 · 夙夜'][i],{build:i});
+       });
+-      for(const [type,x,z] of [['oak',-9,.8],['oak',9.6,.9],['oak',-9.7,-5.8],['pine',-11,3],['pine',11,3],['pine',9.8,-6.7],['oak',-6,-9.7],['oak',6,-10.5],['ore',5,4.9],['ore',-7.1,4.1],['herb',-3.25,-1.9],['herb',4.05,.2],['herb',-5.7,3.6]])resource(type,x,z);
++      for(const [type,x,z] of [['oak',-10.65,.4],['oak',10.65,.8],['oak',-9.7,-5.8],['pine',-11,3],['pine',11,3],['pine',9.8,-6.7],['oak',-6,-9.7],['oak',6,-10.5],['ore',5,4.9],['ore',-7.1,4.1],['herb',-3.25,-1.9],['herb',4.05,.2],['herb',-5.7,3.6]])resource(type,x,z);
+     }else{
+       add('return',0,zone===4?15:18,0,'返回营地');
+       if(zone===4){
+@@ -107,7 +107,7 @@
+         const x=(rand()-.5)*half*2,z=(rand()-.5)*half*2;
+         const a=rand(),type=a<.38?'pine':a<.67?'oak':a<.85?'ore':'herb';
+         if(zone===0 && ((Math.abs(x)<10&&z>-9&&z<8)||Math.abs(x)<3.35))continue;
+-        if(zone && (Math.abs(x)<3.1||(Math.abs(x)<9&&z<-8)))continue;
++        if(zone && (Math.abs(x)<3.1||(Math.abs(x)<9&&z<-8)||(Math.abs(x)<6.3&&z>12)))continue;
+         if(objects.some(o=>o.type!=='resident'&&Math.hypot(o.x-x,o.z-z)<(o.build!=null?1.8:o.r)+(type==='herb'?1.2:2.55)))continue;
+         if(actors.some(o=>Math.hypot(o.x-x,o.z-z)<2))continue;
+         resource(type,x,z);
+@@ -216,7 +216,7 @@
+     xp(n){
+       const s=this.s;s.xp+=n;
+       while(s.xp>=this.need()){
+-        s.xp-=this.need();s.level++;this.p.hp=this.stats.hp;
++        s.xp-=this.need();s.level++;this.p.hp=Math.min(this.stats.hp,this.p.hp+35);
+         this.say('升级 · Lv.'+s.level+(s.level===2?'  可在 C 选择职业':''));
+         this.emit('burst',{x:this.p.x,z:this.p.z,color:0xffdf68});
+       }
+@@ -277,7 +277,7 @@
+     }
+     spawn(type,x,z,id){
+       const s=this.s,b=type==='boss',power=1+.52*(s.cycle-1);
+-      const hp=Math.round((b?[0,320,610,980][s.zone]:type==='brute'?81:type==='slime'?42:53)*power*(b?1:1+.37*Math.max(0,s.zone-1)));
++      const hp=Math.round((b?[0,545,1220,1760][s.zone]:type==='brute'?94:type==='slime'?55:67)*power*(b?1:1+.78*Math.max(0,s.zone-1)));
+       const e={type,x,z,homeX:x,homeZ:z,id,face:0,hp,max:hp,boss:b,r:b?1.45:.62,
+         cd:.46+Math.random(),wind:0,flash:0,stun:0,index:0,seq:0};
+       this.enemies.push(e);this.emit('enemy',{e});return e;
+@@ -287,6 +287,10 @@
+     hit(e,d,stun=0){
+       if(!this.active(e))return;
+       const s=this.s;e.flash=.13;e.alert=true;
++      if(e.boss){
++        if(e.open>0)d*=1.48;
++        else if(dist(e,this.p)>5.75)d*=.49;
++      }
+       const crit=Math.random()<.13;d=Math.round(d*(crit?1.65:1));e.hp-=d;
+       if(!e.boss)e.stun=Math.max(stun,e.stun);
+       this.emit('number',{x:e.x,z:e.z,text:(crit?'✦ ':'')+d,color:crit?'#ffce56':'#fff5d9'});
+@@ -294,7 +298,7 @@
+       this.emit('burst',{x:e.x,z:e.z,color:0xffcc75});
+       s.kills++;s.gold+=e.boss?75:6;s.ore+=Math.random()>.51?1:0;
+       this.xp(e.boss?98:21);
+-      if(e.id.includes('e'))s.done.push(e.id);
++      if(e.id.startsWith(s.zone+'e'))s.done.push(e.id);
+       if(e.boss){
+         s.cleared.push(s.zone);s.gem+=4;if(s.cleared.length===1)s.pending=true;
+         this.drop(s.zone,3,2);this.drop(s.zone,2,0);this.drop(s.zone,2,1);
+@@ -331,7 +335,7 @@
+       if(this.attackCD>0||this.dashTime>0||this.dead)return;
+       const p=this.p,sta=this.stats;
+       if(this.slot===2||this.slot===3){
+-        const o=this.world.objects.filter(o=>o.reward&&!o.gone&&((this.slot===2)===(o.reward==='wood'))).sort((a,b)=>dist(a,p)-dist(b,p))[0];
++        const o=this.world.objects.filter(o=>o.reward&&o.reward!=='herb'&&!o.gone&&((this.slot===2)===(o.reward==='wood'))).sort((a,b)=>dist(a,p)-dist(b,p))[0];
+         if(!this.gather(o))this.say(this.slot===2?'靠近树木后砍伐':'靠近矿石后开采');
+         this.attackCD=.42;return;
+       }
+@@ -390,47 +394,76 @@
+         }
+       }
+     }
++    resolve(e,atk){
++      const p=this.p;
++      if(e.pattern==='charge'){
++        e.charge=.49;e.charged=false;
++      }else if(e.pattern==='frost'){
++        const d=dist(p,e.mark);
++        if(d>2.55 && d<7.05)this.hurt(atk+6);
++        this.emit('shock',{x:e.x,z:e.z,r:7,c:0x7fefff});
++      }else if(e.pattern==='fan'){
++        // Staggered bolts leave gaps between the two sweeps.
++        for(let j=-4;j<=4;j++)this.projectile(e,e.face+j*.195,atk,false,7.6);
++        e.follow=.46;
++      }else if(e.pattern==='burst'){
++        const n=e.enraged?15:10;
++        for(let i=0;i<n;i++)this.projectile(e,e.face+i*2*Math.PI/n,atk,false,5.8);
++      }else if(e.pattern==='shot')this.projectile(e,e.face,atk,false,7.4);
++      else{
++        const pos=e.mark;
++        if(dist(pos,p)<e.range+.18)this.hurt(atk+(e.boss?4:0));
++        this.emit('burst',{x:pos.x,z:pos.z,color:0xff7049});
++      }
++    }
+     think(e,dt){
+       const p=this.p,s=this.s,d=dist(p,e),f=heading(e,p);
+-      e.flash=Math.max(0,e.flash-dt);e.stun=Math.max(0,e.stun-dt);
++      e.open=Math.max(0,(e.open||0)-dt);e.flash=Math.max(0,e.flash-dt);e.stun=Math.max(0,e.stun-dt);
+       if(!this.active(e)||e.stun>0)return;
+-      if(d>(e.boss?10:7.8)&&!e.alert&&s.zone)return;
++      if(d>(e.boss?12.5:7.8)&&!e.alert&&s.zone)return;
+       e.alert=true;e.cd-=dt;
+       if(e.boss&&e.hp<e.max*.5&&!e.enraged){
+         e.enraged=true;this.say('首领狂暴 · 小心援军');
+         for(let i of [-1,1])this.spawn('slime',e.x+i*2.35,e.z+1,'minion');
+       }
+       const ranged=e.type==='spitter';
++      if(e.charge>0){
++        const travel=16*Math.min(dt,e.charge);e.charge-=dt;
++        this.move(e,Math.sin(e.face)*travel,Math.cos(e.face)*travel,.94);
++        if(e.charge<=0)e.open=1.12;
++        if(!e.charged&&dist(e,p)<1.48){this.hurt(33);e.charged=true}
++        return;
++      }
++      if(e.follow>0 && (e.follow-=dt)<=0)
++        for(let j=-4;j<=3;j++)this.projectile(e,e.face+(j+.5)*.195,31,false,8.7);
++      if(e.open>0)return;
+       if(e.wind>0){
+         e.wind-=dt;
+         if(e.wind<=0){
+-          const atk=(e.boss?15:e.type==='brute'?11:7)+s.zone*2;
+-          if(e.pattern==='burst'){
+-            const n=e.enraged?15:10;
+-            for(let i=0;i<n;i++)this.projectile(e,e.face+i*2*Math.PI/n,atk,false,5.8);
+-          }else if(e.pattern==='shot')this.projectile(e,e.face,atk,false,7.4);
+-          else{
+-            const pos=e.mark;
+-            if(dist(pos,p)<e.range+.18)this.hurt(atk+(e.boss?4:0));
+-            this.emit('burst',{x:pos.x,z:pos.z,color:0xff7049});
+-          }
++          const atk=(e.boss?20:e.type==='brute'?13:8)+s.zone*(e.boss?5:3);
++          this.resolve(e,atk);
++          if(['frost','fan'].includes(e.pattern))e.open=1.32;
+           e.cd=e.boss?(e.enraged?.54:.95):1.28;e.seq++;
+         }
+         return;
+       }
+       e.face=f;
+-      if(e.cd<=0&&d<(ranged?8:e.boss?7.9:2.06)){
++      if(e.cd<=0&&d<(ranged?8:e.boss?8.8:2.06)){
+         const k=e.seq%3;
+-        e.pattern=e.boss?(k===0?'fall':k===1?'burst':s.zone===3?'burst':'fall'):ranged?'shot':'smash';
++        e.pattern=e.boss?(k===0?['','charge','frost','fan'][s.zone]:k===1?'fall':'burst'):ranged?'shot':'smash';
++        if(e.boss)this.emit('intent',{e});
+         e.range=e.boss?(s.zone===1?2.65:s.zone===2?3.45:3.05):e.type==='brute'?2.45:1.85;
+         e.mark=e.pattern==='fall'?{x:p.x,z:p.z}:{x:e.x,z:e.z};
+         e.wind=e.wait=e.boss?(e.enraged?.68:.96):.62;
+         this.emit('warn',{e});return;
+       }
+       if(d>(ranged?4.7:e.boss?3.6:1.43)){
+-        const step=(e.boss?2.4:ranged?1.62:2.1+s.zone*.16)*dt;
++        const step=(e.boss?3.29:ranged?1.62:2.1+s.zone*.16)*dt;
+         const x=e.x,z=e.z;this.move(e,Math.sin(f)*step,Math.cos(f)*step);
+-        if(Math.hypot(x-e.x,z-e.z)<step*.45)this.move(e,Math.sin(f+1.24)*step,Math.cos(f+1.24)*step);
++        if(Math.hypot(x-e.x,z-e.z)<step*.45){
++          const sign=e.x<p.x?-1:1;
++          this.move(e,Math.sin(f+sign*1.54)*step,Math.cos(f+sign*1.54)*step);
++        }
+         e.index+=dt*11;
+       }
+     }
+--- a/src/ui.js
++++ b/src/ui.js
+@@ -123,7 +123,7 @@
+       title='炬光未熄';content='<p>回到营地，损失 10% 金币。装备、材料和已击败的守卫都会保留。</p>'+btn('在营火重生','revive','',false,true);break;
+     case 'guide':
+       title='星炬之野 · 行者手册';content=`
+-       <p><b>先去营火右侧开宝箱。</b> 靠近后按 E。按 M 选择赤枫林地，击败四名守卫，再去北方挑战首领。三座星炬全部点亮后可进入下一周目。</p>
++       <p><b>先去营火右侧开宝箱。</b> 靠近后按 E。按 M 选择赤枫林地，击败四名守卫，再去北方挑战首领。首领在远处减伤，重招结束后会出现短暂破绽。三座星炬全部点亮后可进入下一周目。</p>
+        <p><b>移动与战斗</b>　WASD 或方向键移动，按住 J 自动朝最近敌人攻击，也可以按住鼠标左键向指针方向出手。空格闪避，Q 用技能，R 用药。滚轮调整视距。</p>
+        <p><b>快捷栏</b>　1 剑 · 2 弓 · 3 斧 · 4 镐。E 会直接采集附近树木、铁矿和月草。去南边矿坑凿岩找星砂，靠近标记按 E 操作。触屏用左摇杆，点选快捷武器并按住攻击。</p>
+        <p><b>成长</b>　I 背包装备，C 转职，B 制作，V 营地建造。相同系列的武器和护甲能激活套装。首领遗物需在背包查看和切换。</p>
+@@ -302,7 +302,7 @@
+    label($('task'),title);label($('taskText'),msg);$('back').hidden=!z;
+    const boss=g.enemies.find(e=>e.boss&&g.active(e)&&dist(e,p)<12);
+    $('major').hidden=!boss;
+-   if(boss){label($('major').firstChild,bosses[z-1]+'　'+Math.ceil(boss.hp)+' / '+boss.max);width('bossHP',boss.hp/boss.max)}
++   if(boss){label($('major').firstChild,bosses[z-1]+(boss.open>0?' · 破绽':dist(boss,p)>5.75?' · 远距减伤':'')+'　'+Math.ceil(boss.hp)+' / '+boss.max);width('bossHP',boss.hp/boss.max)}
+    const o=g.near();$('interact').hidden=!o;
+    if(o&&$('interact').dataset.item!==o.label){$('interact').dataset.item=o.label;$('interact').innerHTML='<kbd>E</kbd> '+o.label}
+    hot.forEach((b,i)=>{
+@@ -345,6 +345,10 @@
+  function events(){
+    for(const ev of g.events){
+      if(ev.kind==='say'){say(ev.text);continue}
++     if(ev.kind==='intent'){
++       const msg={charge:'鹿王冲锋 · 横向闪避',fan:'双重吐息 · 绕到侧后方',frost:'冰爆 · 靠近核心或退到圈外',burst:'环形弹幕 · 寻找空隙',fall:'落击 · 离开红圈'};
++       say(msg[ev.e.pattern]);continue;
++     }
+      if(ev.kind==='save'){save();continue}
+      if(ev.kind==='number'){
+        const el=document.createElement('div');el.className='float';el.textContent=ev.text;el.style.color=ev.color;
+--- a/src/view.js
++++ b/src/view.js
+@@ -156,6 +156,8 @@
+    dust=new T.Points(geo,new T.PointsMaterial({map:puff,color:zone===2?0xe9fbff:zone===4?0x39dfed:0xffc550,transparent:true,size:zone===2?.21:.16,opacity:.92,depthWrite:false,blending:T.AdditiveBlending}));
+    dust.frustumCulled=false;level.add(dust);
+  }
++ const frostGeo=new T.RingGeometry(2.55,7.05,56);frostGeo.rotateX(-pi/2);
++ const fanGeo=new T.RingGeometry(.3,10,36,1,-pi/2-.84,1.68);fanGeo.rotateX(-pi/2);
+  const arcGeo=new T.RingGeometry(.854,1,32,1,0,pi*1.13);arcGeo.rotateX(-pi/2);
+  function effect(ev){
+    const {kind,x,z,o,e}=ev;
+@@ -167,9 +169,24 @@
+    if(kind==='warn'){
+      const danger=e.pattern==='fall'||e.pattern==='smash',r=danger?e.range:1.23;
+      const w=group(level,e.mark.x,0,e.mark.z);
+-     circle(w,0,0,r,0xff4428,.24,true);circle(w,0,0,r,0xff5134,.95);
++     const special=['charge','frost','fan'].includes(e.pattern);
++     if(special){
++       const charge=e.pattern==='charge',frost=e.pattern==='frost';
++       w.rotation.y=e.face;
++       const geo=charge?floorGeo:frost?frostGeo:fanGeo;
++       const area=new T.Mesh(geo,softRing(frost?0x54c8ff:0xff4220,.43));
++       area.position.y=.12;
++       if(charge){
++         area.scale.set(2.96,1,8.42);area.position.z=4.12;
++         for(const s of [-1,1])patch(w,1.47*s,4.12,.085,8.42,softRing(0xff893f,.95),.13);
++       }
++       if(frost){circle(w,0,0,2.55,0x86ffee,1);circle(w,0,0,7.05,0x9cddff,.91)}
++       w.add(area);
++     }else{
++       circle(w,0,0,r,0xff4428,.24,true);circle(w,0,0,r,0xff5134,.95);
++     }
+      const fill=circle(w,0,0,r,0xffbf54,.82);
+-     marks.push({m:w,e,r,fill});
++     marks.push({m:w,e,r:special?1.75:r,fill});
+    }
+    if(kind==='burst'||kind==='hurt'){
+      for(let i=0;i<17;i++){
+@@ -178,9 +195,9 @@
+        f.position.set(x??g.p.x,1,z??g.p.z);f.userData={vx:(Math.random()-.5)*7,vz:(Math.random()-.5)*7,vy:Math.random()*6,life:.28+Math.random()*.36};
+      }
+    }
+-   if(kind==='slash'||kind==='skill'){
+-     const r=ev.r||(ev.full?3.17:2.86),m=new T.Mesh(ev.full||ev.r?ringGeo:arcGeo,softRing(ev.j===3?0xff8b35:ev.j===4?0x51ff6e:ev.r?0x77fdff:0xfff3b1,.85));
+-     level.add(m);m.position.set(x,.87,z);m.rotation.y=ev.face+pi*1.07||0;
++   if(kind==='slash'||kind==='skill'||kind==='shock'){
++     const r=ev.r||(ev.full?3.17:2.86),m=new T.Mesh(ev.full||ev.r?ringGeo:arcGeo,softRing(ev.c|| (ev.j===3?0xff8b35:ev.j===4?0x51ff6e:ev.r?0x77fdff:0xfff3b1),.85));
++     level.add(m);m.position.set(x,.87,z);m.rotation.y=(ev.face||0)+pi*1.07;
+      marks.push({m,r,t:0,span:ev.r?.495:.215});
+    }
+  }
+@@ -208,10 +225,14 @@
+      const dx=Math.abs(o.x-p.x),dz=o.z-p.z;
+      node.visible=dx<fw*.5+5&&Math.abs(dz)<fh*.69+6;
+      if(!node.visible||!obscures)continue;
+-     const occludes=dz>0&&dz<5.4&&dx<(tree?2.33:2.67);
++     const occludes=(dz>0&&dz<5.7&&dx<(tree?2.33:2.67))||
++       (tree&&g.enemies.some(e=>e.alert&&o.z>e.z&&o.z-e.z<5.47&&Math.abs(e.x-o.x)<2.07));
+      m.material=occludes?softRing(0x395650,.19):original;
+    }
+-   for(const m of decor)m.visible=Math.abs(m.position.x-p.x)<fw*.5+3.9&&Math.abs(m.position.z-p.z)<fh*.67+5;
++   for(const m of decor){
++     const x=Math.abs(m.position.x-p.x),z=m.position.z-p.z;
++     m.visible=x<fw*.5+3.9&&Math.abs(z)<fh*.67+5&&!(x<3.7&&z>0&&z<6.6);
++   }
+    npcs.forEach(n=>n.pose(time,0));
+    for(const [e,a] of actors){
+      if(e.hp<=0){a.root.removeFromParent();a.shadow.removeFromParent();actors.delete(e);continue}
+--- a/tests/browser.cjs
++++ b/tests/browser.cjs
+@@ -0,0 +1,98 @@
++// Edge smoke test. The observer reads state and sends ordinary input to the playable page.
++const assert=require('node:assert/strict');
++const path=require('node:path');
++const {pathToFileURL}=require('node:url');
++async function test(page,shot=async()=>{}){
++  const errors=[];
++  page.on('pageerror',e=>errors.push(e.message));
++  page.on('request',r=>{if(/^https?:/.test(r.url()))errors.push(r.url())});
++  page.setDefaultTimeout(20000);
++  await page.addInitScript(()=>{
++    // Advance frame timestamps while keeping the game's normal capped substeps.
++    const raf=window.requestAnimationFrame.bind(window);let t=performance.now();
++    window.requestAnimationFrame=fn=>raf(now=>{t=Math.max(t+68,now);fn(t)});
++  });
++  await page.goto(pathToFileURL(path.resolve(__dirname,'../Play.html')).href);
++  const press=k=>page.keyboard.press(k);
++  const cmd=(k,n)=>page.locator('[data-cmd="'+k+'"]'+(n===undefined?'':'[data-n="'+n+'"]')).first().click();
++  const wait=async condition=>page.waitForFunction(condition,null,{timeout:65000});
++  await page.setViewportSize({width:1440,height:900});
++  await shot('camp');
++  await wait(()=>document.querySelector('#interact').textContent.includes('宝箱'));
++  await press('e');await press('i');
++  assert.ok(await page.locator('#content').innerText().then(x=>x.includes('已装备')));
++  await press('Escape');
++  await press('Escape');await cmd('page','trace');await page.locator('summary').last().click();
++  const file=page.waitForEvent('download');await cmd('json');
++  const fs=require('node:fs');
++  assert.deepEqual(fs.readFileSync(await (await file).path()),fs.readFileSync(path.resolve(__dirname,'../trace/events.jsonl')));
++  await press('Escape');
++  await press('m');await cmd('travel',4);await wait(()=>document.querySelector('#placeName').textContent.includes('矿坑'));
++  await press('4');await page.keyboard.down('w');await page.keyboard.down('j');
++  await page.waitForTimeout(1400);await page.keyboard.up('w');await page.keyboard.up('j');
++  await shot('tunnel');await press('f');
++  await page.reload();
++  await page.waitForTimeout(500);
++  await page.evaluate(()=>{
++    const step=Wild.Journey.prototype.update;
++    Wild.Journey.prototype.update=function(dt,input){window.observed=this;return step.call(this,dt,input)};
++  });
++  await wait(()=>window.observed);
++  const info=await page.evaluate(()=>({zone:observed.s.zone,opened:observed.s.opened.length,dug:Object.keys(observed.s.harvest).length}));
++  console.log('Saved game',info);assert.ok(!info.zone&&info.opened&&info.dug);
++  await press('c');await cmd('job',2);await press('Escape');
++  await page.evaluate(()=>{
++    let old=new Set(),last=0;
++    function input(code,down){window.dispatchEvent(new KeyboardEvent(down?'keydown':'keyup',{code,bubbles:true}))}
++    function tap(code){input(code,true);input(code,false)}
++    window.pilot=setInterval(()=>{
++      const g=window.observed;
++      const next=new Set();
++      if(!g.menu&&!g.dead){
++        const e=g.nearest(99);
++        if(e){
++          const f=Wild.heading(g.p,e),d=Wild.dist(g.p,e);
++          if(g.slot!==1)tap('Digit2');
++          if(d>7.65){
++            if(Math.abs(Math.sin(f))>.39)next.add(e.x>g.p.x?'KeyD':'KeyA');
++            if(Math.abs(Math.cos(f))>.39)next.add(e.z>g.p.z?'KeyS':'KeyW');
++          }
++          next.add('KeyJ');
++          if(g.p.hp<g.stats.hp*.55&&g.s.potion)tap('KeyR');
++          if(e.wind>0&&e.wind<.25&&!g.dashCD)tap('Space');
++          if(d<10&&g.skillCD<=0)tap('KeyQ');
++        }
++      }
++      for(const code of old)if(!next.has(code))input(code,false);
++      for(const code of next)if(!old.has(code))input(code,true);
++      old=next;
++    },32);
++  });
++  for(const zone of [1,2,3]){
++    await press('m');await cmd('travel',zone);
++    await wait(()=>observed.s.zone>0&&observed.t>0);
++    await shot('wild'+zone);
++    await wait(()=>observed.dead||observed.menu==='victory'||observed.enemies.some(e=>e.boss&&e.alert));
++    await shot('boss'+zone);
++    await wait(()=>observed.menu==='victory'||observed.dead);
++    console.log(await page.evaluate(()=>[observed.s.zone,observed.menu,observed.s.level,observed.p.hp]));
++    assert.equal(await page.evaluate(()=>observed.menu),'victory');
++    if(zone===3)await shot('won');
++    await cmd('page','bag');
++    const ids=await page.evaluate(()=>[0,1,2].map(k=>observed.s.loot.filter(i=>i.slot===k).sort((a,b)=>b.power-a.power)[0]?.id));
++    for(const id of ids){
++      const b=page.locator('[data-cmd="equip"][data-n="'+id+'"]');if(await b.count())await b.click();
++    }
++    await press('Escape');await press('f');await wait(()=>observed.s.zone===0&&!observed.s.raid);
++  }
++  await page.evaluate(()=>clearInterval(window.pilot));
++  await press('m');await cmd('page','cycle');await cmd('cycle');
++  await wait(()=>observed.s.cycle===2);
++  assert.deepEqual(errors,[]);console.log('PASS: offline single HTML, trace, inventory, mine, reload, six-zone transitions, all bosses and second cycle');
++}
++module.exports=test;
++if(require.main===module)(async()=>{
++  const {chromium}=require('playwright-core');
++  const b=await chromium.launch({channel:'msedge',headless:true,args:['--enable-unsafe-swiftshader']});
++  try{await test(await b.newPage())}finally{await b.close()}
++})();
+--- a/tests/run.cjs
++++ b/tests/run.cjs
+@@ -0,0 +1,96 @@
++'use strict';
++const assert=require('node:assert/strict');
++const W=require('../src/journey.js');
++const {Journey,fresh,dist,heading}=W;
++function game(seed=947){
++  const s=fresh();s.seed=seed;return new Journey(s);
++}
++function tick(g,t,input={}){
++  for(let i=0;i<Math.ceil(t*60);i++){g.update(1/60,input);g.events.length=0}
++}
++function worldTests(){
++  for(let i=1;i<=15;i++){
++    const g=game(300*i);
++    const oak=g.world.objects.find(o=>o.reward==='wood'),{x,z}=oak;
++    Object.assign(g.p,{x:x+1.07,z});assert.ok(g.gather(oak));
++    assert.equal(g.s.wood,5);assert.equal(g.gather(oak),false);
++    const load=new Journey(JSON.parse(JSON.stringify(g.s)));
++    assert.ok(load.world.objects.find(o=>o.id===oak.id).gone);
++    g.s.ore=4;g.craft('build',0);assert.deepEqual(g.s.built,[0]);assert.equal(g.s.wood,0);
++    const ids=g.world.objects.filter(o=>o.reward).map(o=>o.id);
++    assert.deepEqual(ids,load.world.objects.filter(o=>o.reward).map(o=>o.id));
++    g.enter(4);let dug=0;
++    for(let j=0;j<16;j++){
++      const wall=g.world.objects.filter(o=>o.block&&!o.gone&&o.x===0).sort((a,b)=>b.z-a.z)[0];
++      if(!wall)break;
++      tick(g,1,{z:-1});assert.ok(g.gather(wall));dug++;
++    }
++    assert.equal(dug,12);tick(g,.7,{z:-1});assert.equal(g.near().type,'chest');g.interact();
++    assert.ok(g.world.objects.find(o=>o.type==='chest').opened);
++    const mine=new Journey(JSON.parse(JSON.stringify(g.s)));
++    assert.equal(mine.world.objects.filter(o=>o.block&&o.gone).length,12);
++  }
++}
++function rules(){
++  const g=game(),s=g.s;
++  g.xp(60);g.job(1);assert.equal(s.job,1);
++  const max=g.stats.hp;assert.ok(max>145);
++  s.built=[0,1,2,3];s.ore=100;s.gold=500;s.gem=8;
++  g.craft('upgrade');assert.equal(s.enhance,1);
++  const weapon=g.drop(1,2,0),armor=g.drop(1,2,1);assert.ok(g.stats.match);
++  const old=weapon.aff;g.craft('roll',weapon.id);assert.notEqual(old,weapon.aff);
++  const count=s.loot.length;g.craft('sell',armor.id);assert.equal(s.loot.length,count);
++  g.enter(1);
++  for(let i=1;i<=6;i++){
++    g.job(i);assert.equal(s.job,i);g.skillCD=0;g.skill();assert.ok(g.skillCD>0);
++  }
++  const e=g.enemies.find(e=>e.boss);g.hit(e,1e4);assert.equal(e.hp,e.max);
++  const start=g.p.hp;g.hurtCD=0;g.dash(1,0);g.hurt(66);assert.equal(g.p.hp,start);
++  g.hurtCD=0;g.hurt(9999);assert.equal(g.menu,'dead');g.revive();assert.equal(g.p.hp,g.stats.hp);
++  for(const [z,pattern] of [[1,'charge'],[2,'frost'],[3,'fan']]){
++    const g=game();g.enter(z);g.s.done.push(...[0,1,2,3].map(i=>z+'e'+i));
++    const e=g.enemies.find(e=>e.boss);g.p.z=-9;e.cd=0;
++    g.think(e,1/60);assert.equal(e.pattern,pattern);
++    for(let i=0;i<65;i++)g.think(e,1/60);
++    assert.ok(e.seq>0);
++    if(z===1)assert.ok(e.z>-14);
++    if(z===2)assert.equal(e.mark.z,-14);
++    if(z===3)assert.ok(g.bolts.length>=9);
++  }
++}
++function campaign(seed,melee=false){
++  const g=game(seed),s=g.s;
++  tick(g,.38,{x:1});assert.equal(g.near().type,'chest');g.interact();
++  for(const zone of [1,0,2,3]){
++    g.enter(zone);g.slot=melee?0:1;
++    let seconds=0;
++    for(let j=0;j<60*110;j++){
++      if(g.menu||(!zone&&!s.raid))break;
++      const e=g.nearest(100);if(!e)break;
++      const d=dist(g.p,e),f=heading(g.p,e);
++      if(g.p.hp<g.stats.hp*.57)g.heal();
++      if(s.level>=2&&s.job===0)g.job(melee?1:2);
++      if(d<(melee?3.8:10)&&g.skillCD<=0)g.skill();
++      if(e.wind>0&&e.wind<.23)g.dash(Math.cos(f),-Math.sin(f));
++      const move=melee?(d>1.94?1:0):d>8.2?1:d<3.1?-.45:0;
++      g.update(1/60,{x:Math.sin(f)*move,z:Math.cos(f)*move,attack:true});g.events.length=0;
++      seconds+=1/60;
++    }
++    console.log(seed,zone,seconds.toFixed(1),g.menu||'defended','hp',g.p.hp,'level',s.level);
++    assert.ok(!g.dead);
++    if(zone){assert.equal(g.menu,'victory');assert.ok(s.cleared.includes(zone))}
++    else assert.ok(!s.raid);
++    g.menu='';
++    for(const slot of [0,1,2]){
++      const i=s.loot.filter(o=>o.slot===slot).sort((a,b)=>b.power-a.power)[0];
++      if(i)g.equip(i.id);
++    }
++  }
++  const n=s.loot.length,lv=s.level;g.nextCycle();
++  assert.equal(s.cycle,2);assert.equal(s.loot.length,n);assert.equal(s.level,lv);
++  assert.equal(s.cleared.length,0);assert.equal(s.done.length,0);
++}
++worldTests();rules();
++for(const seed of [43,252,601])campaign(seed);
++campaign(50,true);
++console.log('PASS: harvesting, load, excavation, classes, gear, bosses, raids and new cycle');
